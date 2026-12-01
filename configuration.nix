@@ -142,7 +142,7 @@
       "tailscale-app"
       "claude"
       "chatgpt"
-      "cursor"
+      "grok-build-app" # Formerly cursor; keep the migrated cask through cleanup.
       "lm-studio"
       "codex"
       "zed"
