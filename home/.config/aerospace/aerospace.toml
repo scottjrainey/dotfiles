@@ -220,9 +220,11 @@ run = 'layout floating'
 #    when AeroSpace starts. Terminal is deliberately absent: its native tabs
 #    are separate windows to AeroSpace, and there is no equivalent of the
 #    .yabairc bsp-rebuild workaround, so Terminal.app stays floating. Ghostty
-#    is unaffected (its tabs are off; see ghostty/config).
+#    is unaffected (its tabs are off; see ghostty/config). Grok Build is the
+#    renamed Cursor cask (grok-build-app); both names are matched here and in
+#    the editor routing rule below.
 [[on-window-detected]]
-if.app-name-regex-substring = '^(Cursor|Claude|ChatGPT|Ghostty|Obsidian|Calendar|Messages|Slack|Discord|Google Chrome)$'
+if.app-name-regex-substring = '^(Cursor|Grok Build|Claude|ChatGPT|Ghostty|Obsidian|Calendar|Messages|Slack|Discord|Google Chrome)$'
 check-further-callbacks = true
 run = 'layout tiling'
 
@@ -246,7 +248,7 @@ if.during-aerospace-startup = false
 run = 'exec-and-forget $HOME/.local/bin/aerospace-chrome-window-detected route-cold-launch'
 
 [[on-window-detected]]
-if.app-name-regex-substring = '^(Cursor|Claude|ChatGPT)$'
+if.app-name-regex-substring = '^(Cursor|Grok Build|Claude|ChatGPT)$'
 if.during-aerospace-startup = false
 run = 'move-node-to-workspace editor'
 
