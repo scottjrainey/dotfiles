@@ -116,7 +116,7 @@ echo "==> Step 7: install the gh-dash GitHub CLI extension"
 # ships diffnav); its only real distribution mechanism is a gh extension.
 # gh itself is nix-managed (home.nix) and lands on PATH via Step 6's switch.
 if command -v gh >/dev/null 2>&1; then
-  if gh extension list 2>/dev/null | grep -q "dlvhdr/gh-dash"; then
+  if grep -q "dlvhdr/gh-dash" < <(gh extension list 2>/dev/null); then
     echo "    gh-dash already installed, skipping"
   else
     gh extension install dlvhdr/gh-dash
