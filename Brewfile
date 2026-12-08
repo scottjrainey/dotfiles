@@ -68,6 +68,7 @@ brew "supabase/tap/supabase"
 cask "claude"
 cask "chatgpt"
 cask "grok-build-app" # Formerly cursor; Homebrew migrates the existing cask.
+cask "grok-bot"
 cask "lm-studio"
 
 # === AI coding agents, CLI ===

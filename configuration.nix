@@ -143,6 +143,7 @@
       "claude"
       "chatgpt"
       "grok-build-app" # Formerly cursor; keep the migrated cask through cleanup.
+      "grok-bot"
       "lm-studio"
       "codex"
       "zed"
