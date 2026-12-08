@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Behavior tests for the baby-menu cursor-quota server action
+# (home/.baby-menu/extensions/cursor-quota/server.ts). Fakes the child-process
+# and network boundaries, so no Keychain item or live account is touched and the
+# only token involved is a made-up one.
+set -u
+
+# shellcheck source=tests/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+SERVER="$ROOT/home/.baby-menu/extensions/cursor-quota/server.ts"
+TMP_ROOT=$(fm_test_tmproot cursor-quota) || fail "could not create a temp root"
+# Resolved before HOME is swapped below: a version-manager shim needs the real one.
+NODE=$(node -p process.execPath) || fail "node is not available"
+
+# FAKE_SECURITY_EXIT drives the fake Keychain lookup; 0 returns the fake token.
+cat > "$TMP_ROOT/fakes.mjs" <<'EOS'
+import childProcess from "node:child_process";
+import { syncBuiltinESMExports } from "node:module";
+import { promisify } from "node:util";
+
+export const token = `x.${Buffer.from(JSON.stringify({ sub: "fake-user" })).toString("base64url")}.x`;
+const exit = Number(process.env.FAKE_SECURITY_EXIT ?? 0);
+const execFile = () => { throw new Error("unexpected callback-style execFile"); };
+execFile[promisify.custom] = async (file, args) => {
+  const expected = "/usr/bin/security find-generic-password -s cursor-access-token -a cursor-user -w";
+  if ([file, ...args].join(" ") !== expected) throw new Error("unexpected command");
+  if (exit) throw Object.assign(new Error("security failed"), { code: exit });
+  return { stdout: `${token}\n`, stderr: "" };
+};
+childProcess.execFile = execFile;
+syncBuiltinESMExports();
+
+globalThis.fetch = async (url, options) => {
+  const grok = String(url).endsWith("/get-sand-usage-status");
+  const authorized = grok
+    ? options.headers.Cookie === `WorkosCursorSessionToken=${encodeURIComponent(`fake-user::${token}`)}`
+    : options.headers.Authorization === `Bearer ${token}`;
+  if (!authorized) return new Response("{}", { status: 401 });
+  if (grok) return Response.json({ usagePercent: 12 });
+  if (String(url).endsWith("/GetPlanInfo")) return Response.json({ planInfo: { planName: "Pro" } });
+  return Response.json({ billingCycleEnd: "1800000000000", planUsage: { totalPercentUsed: 34 } });
+};
+EOS
+
+cat > "$TMP_ROOT/run.mjs" <<'EOS'
+import { token } from "./fakes.mjs";
+const { actions } = await import(process.argv[2]);
+const output = JSON.stringify(await actions.getQuota());
+if (output.includes(token)) throw new Error("token leaked into the action result");
+console.log(output);
+EOS
+
+# get_quota <security-exit>
+get_quota() {
+  FAKE_SECURITY_EXIT=$1 HOME="$TMP_ROOT" "$NODE" "$TMP_ROOT/run.mjs" "$SERVER"
+}
+
+out=$(get_quota 0) || fail "action failed with a terminal login"
+assert_contains "$out" '"ok":true' "terminal login did not produce a snapshot"
+assert_contains "$out" '"plan":"Pro"' "plan name missing"
+assert_contains "$out" '"label":"included usage","percentUsed":34' "plan usage line missing"
+assert_contains "$out" '"label":"grok bot usage","percentUsed":12' "grok bot usage line missing"
+pass "terminal login yields plan and grok bot usage without the desktop app"
+
+out=$(get_quota 44) || fail "action failed when signed out"
+assert_contains "$out" '"error":"Cursor sign-in required"' "missing Keychain item not reported as signed out"
+pass "missing Keychain item asks for sign-in"
+
+out=$(get_quota 36) || fail "action failed with a locked Keychain"
+assert_contains "$out" '"error":"Cursor quota unavailable"' "Keychain failure not reported as unavailable"
+pass "Keychain failure reports quota unavailable"
