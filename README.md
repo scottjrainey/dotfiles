@@ -36,7 +36,7 @@ cd dotfiles
 1. Installs Determinate Nix if `nix` is missing.
 2. Symlinks this checkout to `~/.dotfiles`.
 3. Checks the configured flake user against the current macOS username and offers to rewrite it.
-4. Installs Claude Code and Pi if their commands are missing.
+4. Installs Claude Code, Pi, the [Grok Build CLI](https://docs.grok.com/build/whats-new) (`grok`) and Prime Agent if their commands are missing. An older `grok` already on the machine is left as it is; to move it to Grok Build, run `curl -fsSL https://x.ai/cli/unified/install.sh | bash`.
 5. Symlinks a sibling `dotfiles-private` checkout to `~/.dotfiles-private` if that repo exists.
 6. Runs the first `darwin-rebuild switch --flake .#mac --impure`.
 7. Installs the gh-dash `gh` CLI extension.

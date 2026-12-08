@@ -77,9 +77,13 @@ else
   echo "    pi already installed, skipping"
 fi
 
+# Grok Build's unified CLI, which merges the former Grok and Cursor CLIs:
+# https://docs.grok.com/build/whats-new
 if ! command -v grok >/dev/null 2>&1; then
-  grok_installer="$(download_to_temp https://x.ai/cli/install.sh)"
-  bash "$grok_installer"
+  grok_installer="$(download_to_temp https://x.ai/cli/unified/install.sh)"
+  # With ~/.local/bin missing from PATH the installer appends to ~/.zshrc, which
+  # Home Manager generates (and home.nix already puts that directory on PATH).
+  PATH="$HOME/.local/bin:$PATH" bash "$grok_installer"
 else
   echo "    grok already installed, skipping"
 fi
