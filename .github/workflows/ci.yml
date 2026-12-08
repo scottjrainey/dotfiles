@@ -31,6 +31,7 @@ jobs:
           ./tests/aerospace-chrome-window-detected.test.sh
           ./tests/aerospace-stack-focus.test.sh
           ./tests/aerospace-workspace-float-toggle.test.sh
+          ./tests/cursor-quota.test.sh
 
   flake-check:
     runs-on: ubuntu-latest
