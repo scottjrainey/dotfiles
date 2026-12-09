@@ -44,17 +44,17 @@ async function getGrokbotWindow(token: string) {
     : undefined;
 }
 export const actions = { async getQuota() {
-  let token: string | undefined; try { token = await readToken(); } catch { return lastGood ? { ok: true, data: { ...lastGood, stale: true } } : { ok: false, error: "Cursor quota unavailable", sourceTried: ["keychain"] }; }
-  if (!token) return { ok: false, error: "Cursor sign-in required", sourceTried: ["keychain"] };
+  let token: string | undefined; try { token = await readToken(); } catch { return lastGood ? { ok: true, data: { ...lastGood, stale: true } } : { ok: false, error: "Grok Build quota unavailable", sourceTried: ["keychain"] }; }
+  if (!token) return { ok: false, error: "Grok Build sign-in required", sourceTried: ["keychain"] };
   try {
     const headers = { Authorization: `Bearer ${token}`, "content-type": "application/json", "connect-protocol-version": "1" };
     const usageResponse = await fetch("https://api2.cursor.sh/aiserver.v1.DashboardService/GetCurrentPeriodUsage", { method: "POST", headers, body: "{}", signal: AbortSignal.timeout(15_000) });
-    if (!usageResponse.ok) return lastGood ? { ok: true, data: { ...lastGood, stale: true } } : { ok: false, error: usageResponse.status === 401 || usageResponse.status === 403 ? "Cursor sign-in required" : "Cursor quota unavailable", sourceTried: ["api"] };
+    if (!usageResponse.ok) return lastGood ? { ok: true, data: { ...lastGood, stale: true } } : { ok: false, error: usageResponse.status === 401 || usageResponse.status === 403 ? "Grok Build sign-in required" : "Grok Build quota unavailable", sourceTried: ["api"] };
     const usage = await usageResponse.json() as any; const planResponse = await fetch("https://api2.cursor.sh/aiserver.v1.DashboardService/GetPlanInfo", { method: "POST", headers, body: "{}", signal: AbortSignal.timeout(15_000) }).catch(() => undefined); const planBody = planResponse?.ok ? await planResponse.json() as any : undefined;
     const resetAt = toIsoDate(Number(usage.billingCycleEnd));
     const windows = [["totalPercentUsed", "included usage", "included_usage"], ["autoPercentUsed", "auto usage", "auto_usage"], ["apiPercentUsed", "api usage", "api_usage"]].flatMap(([key, label, id]) => { const value = usage.planUsage?.[key]; return typeof value === "number" && Number.isFinite(value) ? [{ id, label, percentUsed: clamp(value), resetAt }] : []; });
     const grokbotWindow = await getGrokbotWindow(token).catch(() => undefined); if (grokbotWindow) windows.push(grokbotWindow);
     if (!windows.length) throw new Error("No quota windows");
     lastGood = { plan: planBody?.planInfo?.planName, windows, refreshedAt: new Date().toISOString(), stale: false }; return { ok: true, data: lastGood };
-  } catch { return lastGood ? { ok: true, data: { ...lastGood, stale: true } } : { ok: false, error: "Cursor quota unavailable", sourceTried: ["api"] }; }
+  } catch { return lastGood ? { ok: true, data: { ...lastGood, stale: true } } : { ok: false, error: "Grok Build quota unavailable", sourceTried: ["api"] }; }
 } };
