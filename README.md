@@ -67,6 +67,7 @@ This repo is tailored to Scott's machine, username, and package choices, so it i
 - `home/` mirrors the target home-directory tree.
 - `bootstrap.sh` handles first-machine setup.
 - `rebuild.sh` reapplies the flake after bootstrap, trusting any newly-added Homebrew taps first, then loading the npm-global-autoupdate LaunchAgent after a successful switch (see [docs/npm-global-autoupdate.md](docs/npm-global-autoupdate.md)).
+- `home/.local/bin/dotfiles-resync.sh` brings the live clones up to origin after a merge, or says they lag (see [docs/dotfiles-resync.md](docs/dotfiles-resync.md)).
 - `Brewfile` must be kept in sync by hand with `configuration.nix`'s Homebrew taps, formulae, and casks - see `scripts/trust-homebrew-taps.sh` and AGENTS.md's "Package management" section for why.
 - `docs/` holds operator documentation for the scheduled jobs and the hand-configured tools this repo installs.
 - `tests/` holds behavior tests for the scripts under `home/.local/bin`; each is `<subject>.test.sh` and runs standalone.

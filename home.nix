@@ -201,6 +201,8 @@ in
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.local/bin/aerospace-stack-focus";
   home.file.".local/bin/aerospace-workspace-float-toggle".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.local/bin/aerospace-workspace-float-toggle";
+  home.file.".local/bin/dotfiles-resync.sh".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.local/bin/dotfiles-resync.sh";
   home.file.".local/bin/fm-home-backup.sh".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.local/bin/fm-home-backup.sh";
   home.file.".local/bin/npm-global-autoupdate.sh".source =
