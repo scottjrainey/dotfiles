@@ -84,7 +84,7 @@ fi
 
 export GIT_TERMINAL_PROMPT=0
 # A partial clone would otherwise download missing objects on a read, which
-# would write to a clone the inspect-only and --no-fetch paths promise not to touch.
+# would write to a clone the inspect-only path promises not to touch.
 export GIT_NO_LAZY_FETCH=1
 status=0
 moved=0
