@@ -159,7 +159,7 @@ expect_code 0 "$code" "no-fetch before any fetch"
 assert_contains "$out" "up to date" "no-fetch trusts the last-fetched ref"
 out=$(run --check "$d/clone"); code=$?
 expect_code 3 "$code" "check mode"
-assert_contains "$out" "would fast-forward" "check says it would move"
+assert_contains "$out" "not guaranteed" "check does not promise the update"
 [ "$(git -C "$d/clone" rev-parse HEAD)" = "$before" ] || fail "--check moved HEAD"
 pass "--check never moves, --no-fetch stays offline"
 
@@ -320,7 +320,6 @@ pass "refuses an update when the remote tip changes between discovery and fetch"
 # configured pruning must not delete unrelated local refs during the fetch
 d=$(new_case); land "$d" a.txt two
 git -C "$d/clone" tag mine
-git -C "$d/clone" branch stale-tracking
 git -C "$d/merger" push -q origin HEAD:refs/heads/gone; git -C "$d/clone" fetch -q origin
 git -C "$d/merger" push -q origin :gone
 git -C "$d/clone" config fetch.prune true; git -C "$d/clone" config fetch.pruneTags true
@@ -331,3 +330,20 @@ expect_code 0 "$code" "pruning config"
 git -C "$d/clone" rev-parse -q --verify refs/tags/mine >/dev/null || fail "local tag pruned"
 git -C "$d/clone" rev-parse -q --verify refs/remotes/origin/gone >/dev/null || fail "unrelated tracking ref pruned"
 pass "configured pruning cannot delete unrelated local tags or tracking refs"
+
+# a partial clone must not download a missing object during an inspect-only
+# run: GIT_NO_LAZY_FETCH keeps the private report from writing to the clone
+d=$(new_case)
+git -C "$d/remote.git" config uploadpack.allowFilter true
+git -C "$d/remote.git" config uploadpack.allowAnySHA1InWant true
+git clone -q --filter=blob:none "file://$d/remote.git" "$d/private" 2>/dev/null
+land "$d" a.txt two
+mkdir "$d/home"; ln -s "$d/clone" "$d/home/.dotfiles"; ln -s "$d/private" "$d/home/.dotfiles-private"
+git -C "$d/private" config remote.origin.promisor >/dev/null || fail "test setup: not a partial clone"
+pobjects=$(git -C "$d/private" count-objects -v | tr '\n' ' ')
+pbefore=$(git -C "$d/private" rev-parse HEAD)
+out=$(HOME="$d/home" "$TOOL" 2>&1); code=$?
+assert_contains "$out" "private: LAGS" "partial clone reported as lagging"
+[ "$(git -C "$d/private" count-objects -v | tr '\n' ' ')" = "$pobjects" ] || fail "inspect-only run downloaded objects into a partial clone"
+[ "$(git -C "$d/private" rev-parse HEAD)" = "$pbefore" ] || fail "partial clone moved"
+pass "an inspect-only run downloads nothing into a partial clone"

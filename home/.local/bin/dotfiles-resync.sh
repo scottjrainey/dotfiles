@@ -42,7 +42,10 @@
 # --check     report only; do not move anything. A clone that is behind still
 #             counts as lagging. A clone that may be moved still fetches its
 #             default branch (remote-tracking ref only), unless --no-fetch.
-# --no-fetch  judge against the last-fetched origin ref; no network.
+# --no-fetch  judge against the last-fetched origin ref; no network. This is
+#             NOT read-only: a clone that is behind that cached tip and passes
+#             every check is still fast-forwarded. `--check --no-fetch` is the
+#             offline read-only form.
 #
 # Exit: 0 every clone is current (or ahead only, or was fast-forwarded);
 #       3 at least one clone lags or could not be judged;
@@ -198,7 +201,7 @@ resync() {
     return
   fi
   if [ "$check_only" = 1 ]; then
-    lag "$name" "$behind commit(s) behind origin/$default; it is clean and would fast-forward"
+    lag "$name" "$behind commit(s) behind origin/$default; its tracked files are clean, but git has not yet checked for path collisions, so a fast-forward is not guaranteed"
     return
   fi
   if [ "$may_move" != 1 ]; then
