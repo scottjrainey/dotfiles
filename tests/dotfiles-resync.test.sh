@@ -200,24 +200,27 @@ expect_code 3 "$code" "autostash config"
 [ -z "$(git -C "$d/clone" stash list)" ] || fail "something was stashed"
 pass "merge.autoStash does not move a dirty clone"
 
-# a paused multi-commit cherry-pick (sequencer) blocks the move
-d=$(new_case); land "$d" a.txt two
+# A paused multi-commit cherry-pick (sequencer) blocks the move. The fixture is
+# otherwise eligible: clean, on main, behind only. p2 conflicts because it
+# modifies a file p1 added, and resetting the conflict clears CHERRY_PICK_HEAD
+# but leaves the sequencer holding the pending p3.
+d=$(new_case); land "$d" z.txt more
 git -C "$d/clone" checkout -q -b pick
 printf 'p1\n' > "$d/clone/p.txt"; git -C "$d/clone" add p.txt; git -C "$d/clone" commit -q -m p1
-printf 'cx\n' > "$d/clone/a.txt"; git -C "$d/clone" add a.txt; git -C "$d/clone" commit -q -m p2
+printf 'p2\n' > "$d/clone/p.txt"; git -C "$d/clone" commit -q -am p2
 printf 'p3\n' > "$d/clone/q.txt"; git -C "$d/clone" add q.txt; git -C "$d/clone" commit -q -m p3
 git -C "$d/clone" checkout -q main
-printf 'main edit\n' > "$d/clone/a.txt"; git -C "$d/clone" commit -q -am "main edit"
-git -C "$d/clone" cherry-pick pick~2..pick >/dev/null 2>&1 || true
-# Resolve the paused pick and commit it: CHERRY_PICK_HEAD is gone but the
-# sequencer still holds the pending third commit.
-printf 'resolved\n' > "$d/clone/a.txt"; git -C "$d/clone" add a.txt; git -C "$d/clone" commit -q -m resolved
+git -C "$d/clone" cherry-pick pick~1 pick >/dev/null 2>&1 || true
+git -C "$d/clone" reset -q --hard HEAD
 [ ! -e "$d/clone/.git/CHERRY_PICK_HEAD" ] || fail "test setup: per-commit marker still present"
 [ -d "$d/clone/.git/sequencer" ] || fail "test setup: no sequencer state"
-land "$d" z.txt more
+[ -z "$(git -C "$d/clone" status --porcelain --untracked-files=no)" ] || fail "test setup: tree not clean"
+before=$(git -C "$d/clone" rev-parse HEAD)
 out=$(run "$d/clone"); code=$?
 expect_code 3 "$code" "sequencer"
-assert_contains "$out" "operation is in progress" "names the in-progress operation"
+assert_contains "$out" "sequencer operation is in progress" "names the sequencer"
+[ "$(git -C "$d/clone" rev-parse HEAD)" = "$before" ] || fail "HEAD moved with a pending sequencer"
+[ -d "$d/clone/.git/sequencer" ] || fail "sequencer state discarded"
 pass "leaves a clone with a paused multi-commit pick alone"
 
 # the remote's default branch was renamed: a stale origin/HEAD must not look current
@@ -249,13 +252,38 @@ git clone -q "$d/remote.git" "$d/private"
 land "$d" a.txt three
 mkdir "$d/home"; ln -s "$d/clone" "$d/home/.dotfiles"; ln -s "$d/private" "$d/home/.dotfiles-private"
 pbefore=$(git -C "$d/private" rev-parse HEAD)
+pobjects=$(git -C "$d/private" count-objects -v | tr '\n' ' ')
 out=$(HOME="$d/home" "$TOOL" 2>&1); code=$?
 expect_code 3 "$code" "default run"
 assert_contains "$out" "clone: fast-forwarded" "public clone moved"
 assert_contains "$out" "private: LAGS" "private lag reported"
-assert_contains "$out" "not updated by default" "says why"
+assert_contains "$out" "by default" "says it is not updated by default"
 [ "$(git -C "$d/private" rev-parse HEAD)" = "$pbefore" ] || fail "private clone moved by default"
+[ ! -e "$d/private/.git/FETCH_HEAD" ] || fail "private clone was fetched into (FETCH_HEAD written)"
+[ "$(git -C "$d/private" count-objects -v | tr '\n' ' ')" = "$pobjects" ] || fail "private clone received objects"
+[ "$(git -C "$d/private" rev-parse origin/main)" = "$pbefore" ] || fail "private tracking ref moved"
 out=$(HOME="$d/home" "$TOOL" "$d/private" 2>&1); code=$?
 expect_code 0 "$code" "explicit private"
 assert_contains "$out" "private: fast-forwarded" "named private clone moves"
 pass "private clone is inspect-only by default and moves when named"
+
+# a fetch refspec that maps heads onto local branches must not move one before
+# the safety checks: the clone is on topic, and local branch main must stay put
+d=$(new_case); land "$d" a.txt two
+git -C "$d/clone" config --replace-all remote.origin.fetch '+refs/heads/*:refs/heads/*'
+git -C "$d/clone" checkout -q -b topic
+main_before=$(git -C "$d/clone" rev-parse main)
+run "$d/clone" >/dev/null; code=$?
+expect_code 3 "$code" "mapped fetch"
+[ "$(git -C "$d/clone" rev-parse main)" = "$main_before" ] || fail "configured fetch mapping moved local main"
+pass "a configured fetch mapping cannot move a local branch"
+
+# another fetch landing in FETCH_HEAD cannot redirect the update
+d=$(new_case); land "$d" a.txt two
+git -C "$d/merger" checkout -q -b other; land "$d" o.txt other; git -C "$d/merger" push -q origin other
+git -C "$d/clone" config remote.origin.fetch '+refs/heads/other:refs/remotes/origin/other'
+out=$(run "$d/clone"); code=$?
+expect_code 0 "$code" "mapped to another branch"
+[ "$(git -C "$d/clone" rev-parse HEAD)" = "$(git -C "$d/remote.git" rev-parse main)" ] || fail "clone not at the default branch tip"
+[ ! -e "$d/clone/o.txt" ] || fail "another branch's content was merged"
+pass "the update lands on the default branch even when fetch is mapped elsewhere"

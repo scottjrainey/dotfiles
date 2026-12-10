@@ -29,13 +29,18 @@
 # out or committed, and rebuild.sh is never run (it needs sudo); after a move
 # the command says to run it.
 #
-# Online, the default branch is asked of the remote itself (ls-remote) and
-# that exact branch is fetched, because the cached origin/HEAD and the
-# configured fetch refspec can both go stale after a rename and make a lagging
-# clone look current. --no-fetch trades that for the cached origin/HEAD.
+# Online, the default branch and its commit are asked of the remote itself
+# (ls-remote), because the cached origin/HEAD and the configured fetch refspec
+# can both go stale after a rename and make a lagging clone look current. A
+# clone that may be moved fetches exactly that branch into its remote-tracking
+# ref and must land on the advertised commit. An inspect-only clone is never
+# fetched or written: it is compared with the advertised commit read-only, and
+# reported as lagging if the clone does not have that commit. --no-fetch trades
+# all of this for the cached origin/HEAD.
 #
 # --check     report only; do not move anything. A clone that is behind still
-#             counts as lagging. It still fetches, unless --no-fetch.
+#             counts as lagging. A clone that may be moved still fetches its
+#             default branch (remote-tracking ref only), unless --no-fetch.
 # --no-fetch  judge against the last-fetched origin ref; no network.
 #
 # Exit: 0 every clone is current (or ahead only, or was fast-forwarded);
@@ -82,7 +87,7 @@ lag() { say "$1" "LAGS - $2"; status=3; }
 
 # resync <clone> <may-move 0|1>
 resync() {
-  local arg=$1 may_move=$2 dir top name default tip branch gitpath marker counts ahead behind porcelain err out
+  local arg=$1 may_move=$2 dir top name default advertised missing tip branch gitpath marker counts ahead behind porcelain err out
   if ! dir=$(cd -P "$arg" 2>/dev/null && pwd -P); then
     lag "$arg" "cannot judge: not a readable directory"
     return
@@ -93,21 +98,37 @@ resync() {
     return
   fi
 
+  missing=0
   if [ "$fetch" = 1 ]; then
     if ! out=$(git -C "$dir" ls-remote --symref origin HEAD 2>&1); then
       lag "$name" "cannot judge: asking origin for its default branch failed ($(printf '%s' "$out" | head -n 1)); left untouched"
       return
     fi
     default=$(printf '%s\n' "$out" | sed -n 's#^ref: refs/heads/\([^[:space:]]*\)[[:space:]]*HEAD$#\1#p' | head -n 1)
-    if [ -z "$default" ]; then
-      lag "$name" "cannot judge: origin did not report a default branch; left untouched"
+    advertised=$(printf '%s\n' "$out" | sed -n 's#^\([0-9a-f]\{40,64\}\)[[:space:]]HEAD$#\1#p' | head -n 1)
+    if [ -z "$default" ] || [ -z "$advertised" ]; then
+      lag "$name" "cannot judge: origin did not report a default branch and its commit; left untouched"
       return
     fi
-    if ! err=$(git -C "$dir" fetch --quiet origin "refs/heads/$default" 2>&1); then
-      lag "$name" "cannot judge: fetching origin/$default failed ($(printf '%s' "$err" | head -n 1)); left untouched"
-      return
+    if [ "$may_move" = 1 ]; then
+      # An explicit destination plus an empty --refmap keeps remote.origin.fetch
+      # from also updating other refs, and the default branch lands only in its
+      # remote-tracking ref, never in a local branch or the shared FETCH_HEAD.
+      if ! err=$(git -C "$dir" fetch --quiet --no-tags --no-write-fetch-head --refmap= origin "+refs/heads/$default:refs/remotes/origin/$default" 2>&1); then
+        lag "$name" "cannot judge: fetching origin/$default failed ($(printf '%s' "$err" | head -n 1)); left untouched"
+        return
+      fi
+      tip=$(git -C "$dir" rev-parse --verify -q "refs/remotes/origin/$default^{commit}") || tip=
+      if [ "$tip" != "$advertised" ]; then
+        lag "$name" "cannot judge: origin/$default moved during the check; run it again; left untouched"
+        return
+      fi
+    else
+      # Inspect-only: nothing is fetched or written. Whether the clone has the
+      # advertised commit decides what can be said about it.
+      tip=$advertised
+      git -C "$dir" cat-file -e "$tip^{commit}" 2>/dev/null || missing=1
     fi
-    tip=$(git -C "$dir" rev-parse --verify -q 'FETCH_HEAD^{commit}') || tip=
   else
     out=$(git -C "$dir" symbolic-ref -q refs/remotes/origin/HEAD 2>/dev/null) || out=
     default=${out#refs/remotes/origin/}
@@ -119,6 +140,10 @@ resync() {
   fi
   if [ -z "$tip" ]; then
     lag "$name" "cannot judge: origin/$default does not resolve to a commit; left untouched"
+    return
+  fi
+  if [ "$missing" = 1 ]; then
+    lag "$name" "origin/$default is at $(printf '%.7s' "$tip"), a commit this clone does not have, so it is behind or has diverged; not fetched or updated by default - run dotfiles-resync.sh $arg to update it"
     return
   fi
 

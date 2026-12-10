@@ -8,16 +8,26 @@ Operator notes for `dotfiles-resync.sh`.
 
 ## Use
 
-After a dotfiles pull request merges, run it by hand; nothing runs it for you, so a missed run leaves the clone behind. The `~/.local/bin` link exists only after a rebuild has applied the pull request that added it, so until then run it by path: `~/.dotfiles/home/.local/bin/dotfiles-resync.sh`.
+After a dotfiles pull request merges, run it by hand; nothing runs it for you, so a missed run leaves the clone behind.
+
+Until the commit that adds this script is in the live clone and a rebuild has linked it, neither `~/.local/bin/dotfiles-resync.sh` nor `~/.dotfiles/home/.local/bin/dotfiles-resync.sh` exists, so the first update cannot use them. For that first run, use a separate checkout that contains the merged script (a fresh clone of the repository at its default branch) and name the live clone explicitly:
+
+```sh
+git clone git@github.com:scottjrainey/dotfiles.git /tmp/dotfiles-helper
+/tmp/dotfiles-helper/home/.local/bin/dotfiles-resync.sh ~/.dotfiles
+rm -rf /tmp/dotfiles-helper
+```
+
+After that, `./rebuild.sh` links the script into `~/.local/bin`, and the commands below work as written.
 
 ```sh
 dotfiles-resync.sh            # fast-forward ~/.dotfiles if safe; only report on ~/.dotfiles-private
-dotfiles-resync.sh --check    # report only; a clone that is behind counts as lagging (still fetches)
+dotfiles-resync.sh --check    # report only; a clone that is behind counts as lagging
 dotfiles-resync.sh --no-fetch # judge against the last-fetched origin ref, no network
 dotfiles-resync.sh <clone>... # fast-forward exactly these clones, e.g. ~/.dotfiles-private
 ```
 
-With no argument the private clone is inspected but never moved, because fast-forwarding it would activate private config nobody asked to change. Name it as an argument to update it.
+With no argument the private clone is inspected but never moved or fetched into, because fast-forwarding it would activate private config nobody asked to change. The command only asks origin which commit its default branch is at and compares that with the clone; a clone that lacks that commit is reported as behind or diverged. Name it as an argument to fetch and update it. A clone that may be moved fetches only its default branch, into its remote-tracking ref, even with `--check`; `--no-fetch` avoids the network entirely.
 If a clone moved, the command prints a reminder to run `./rebuild.sh` from the dotfiles clone. It never runs it, because it needs sudo.
 Exit 0 means every clone is current; exit 3 means at least one lags or could not be judged, with the reason on that clone's line. A private clone that is behind therefore exits 3 on a default run.
 
@@ -28,7 +38,7 @@ The command moves a clone only when all of these hold, and otherwise leaves it u
 | Condition | Why |
 | --- | --- |
 | The argument is the clone's own work-tree root | A subdirectory would update its parent repository; a bare repository has nothing to move |
-| On the branch the remote currently names as default, with no merge, rebase, cherry-pick, revert, sequencer or bisect state | Moving a branch under a half-finished operation corrupts it. Online, the default is read from the remote itself, because a cached `origin/HEAD` goes stale after a rename and would make a lagging clone look current |
+| On the branch the remote currently names as default, with no merge, rebase, cherry-pick, revert, sequencer or bisect state | Moving a branch under a half-finished operation corrupts it. Online, the default branch and its commit are read from the remote itself and the fast-forward must land on exactly that commit, because a cached `origin/HEAD` goes stale after a rename and would make a lagging clone look current, and the fetch ignores `remote.origin.fetch` so no local branch can move before these checks |
 | No uncommitted change to a tracked file | These clones are worked in. dotfiles-private's live clone, for one, often carries uncommitted edits to `claude/settings.json` and `claude-fleet/settings.json`; git refuses the move only if the incoming change touches the same file, so this check refuses earlier and for every file |
 | No local commits origin lacks | A diverged clone needs a decision about whether to rebase or merge, not a command |
 | `git merge --ff-only --no-overwrite-ignore --no-autostash` accepts it | Git itself refuses to overwrite an untracked file that collides with an incoming one; the flag makes it refuse for an ignored file too, and keeps `merge.autoStash` from stashing anything |
