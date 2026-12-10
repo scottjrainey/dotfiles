@@ -1,28 +1,41 @@
 #!/usr/bin/env bash
-# Bring the live dotfiles clones up to origin's default branch after a pull
+# Bring the live dotfiles clone up to origin's default branch after a pull
 # request merges there, or say plainly that a clone lags and why.
 # Usage: dotfiles-resync.sh [--check] [--no-fetch] [<clone>...]
 #        dotfiles-resync.sh --help
 #
-# Defaults to the two live clones the home-manager config resolves through:
-# ~/.dotfiles and ~/.dotfiles-private (the latter is skipped when absent).
-# Each is fetched, then fast-forwarded with `git merge --ff-only` only when
-# ALL of these hold; otherwise it is left byte-for-byte alone and reported as
-# lagging:
-#   - it is on the branch origin/HEAD names, with no merge, rebase,
-#     cherry-pick, revert or bisect in progress;
-#   - it has no uncommitted change to a tracked file (staged or not) - a
-#     plain fast-forward can refuse over such a file, and in a clone you work
-#     in a half-finished edit is exactly what must not be disturbed;
+# With no clone argument it works on the two live clones the home-manager
+# config resolves through: ~/.dotfiles is updated, and ~/.dotfiles-private
+# (skipped when absent) is only inspected and reported - a fast-forward there
+# would activate private config nobody asked to change. A clone named as an
+# argument is always updated, so `dotfiles-resync.sh ~/.dotfiles-private`
+# is the explicit way to move the private one.
+#
+# A clone is fast-forwarded with `git merge --ff-only` only when ALL of
+# these hold; otherwise it is left untouched and reported as lagging:
+#   - the argument is the clone's own work-tree root, not a subdirectory or a
+#     bare repository;
+#   - it is on the remote's current default branch, with no merge, rebase,
+#     cherry-pick, revert, sequencer or bisect state in progress;
+#   - it has no uncommitted change to a tracked file (staged or not) - in a
+#     clone you work in, a half-finished edit is exactly what must not be
+#     disturbed;
 #   - it has no local commits origin lacks (a diverged clone needs a human
 #     decision; unpushed commits alone are reported, not treated as lag).
-# Untracked files are not checked here: git itself refuses a fast-forward
-# that would overwrite one, before touching anything.
-# Nothing is ever stashed, reset, checked out or committed, and rebuild.sh is
-# never run (it needs sudo); after a move the command says to run it.
+# The merge runs with --no-overwrite-ignore and --no-autostash: git would
+# otherwise replace an ignored file that collides with an incoming path, and
+# could stash and reapply under merge.autoStash. Untracked files are refused
+# by git itself before anything is touched. Nothing is ever reset, checked
+# out or committed, and rebuild.sh is never run (it needs sudo); after a move
+# the command says to run it.
 #
-# --check   report only; do not move anything. A clone that is behind still
-#           counts as lagging.
+# Online, the default branch is asked of the remote itself (ls-remote) and
+# that exact branch is fetched, because the cached origin/HEAD and the
+# configured fetch refspec can both go stale after a rename and make a lagging
+# clone look current. --no-fetch trades that for the cached origin/HEAD.
+#
+# --check     report only; do not move anything. A clone that is behind still
+#             counts as lagging. It still fetches, unless --no-fetch.
 # --no-fetch  judge against the last-fetched origin ref; no network.
 #
 # Exit: 0 every clone is current (or ahead only, or was fast-forwarded);
@@ -49,9 +62,15 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+# Parallel to clones: 1 when the clone may be moved, 0 when only inspected.
+writable=()
 if [ ${#clones[@]} -eq 0 ]; then
-  clones=("$HOME/.dotfiles")
-  [ -e "$HOME/.dotfiles-private" ] && clones+=("$HOME/.dotfiles-private")
+  clones=("$HOME/.dotfiles"); writable=(1)
+  if [ -e "$HOME/.dotfiles-private" ]; then
+    clones+=("$HOME/.dotfiles-private"); writable+=(0)
+  fi
+else
+  for _ in "${clones[@]}"; do writable+=(1); done
 fi
 
 export GIT_TERMINAL_PROMPT=0
@@ -61,44 +80,59 @@ moved=0
 say() { printf '%s: %s\n' "$1" "$2"; }
 lag() { say "$1" "LAGS - $2"; status=3; }
 
+# resync <clone> <may-move 0|1>
 resync() {
-  local arg=$1 dir name remote_ref default branch gitpath marker counts ahead behind dirty err
+  local arg=$1 may_move=$2 dir top name default tip branch gitpath marker counts ahead behind porcelain err out
   if ! dir=$(cd -P "$arg" 2>/dev/null && pwd -P); then
     lag "$arg" "cannot judge: not a readable directory"
     return
   fi
   name=$(basename "$dir")
-  if ! git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    lag "$name" "cannot judge: not a git work tree"
+  if ! top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || [ "$(cd -P "$top" && pwd -P)" != "$dir" ]; then
+    lag "$name" "cannot judge: not the root of a git work tree; left untouched"
     return
   fi
 
   if [ "$fetch" = 1 ]; then
-    if ! err=$(git -C "$dir" fetch --quiet origin 2>&1); then
-      lag "$name" "cannot judge: fetching origin failed ($(printf '%s' "$err" | head -n 1)); left untouched"
+    if ! out=$(git -C "$dir" ls-remote --symref origin HEAD 2>&1); then
+      lag "$name" "cannot judge: asking origin for its default branch failed ($(printf '%s' "$out" | head -n 1)); left untouched"
       return
     fi
+    default=$(printf '%s\n' "$out" | sed -n 's#^ref: refs/heads/\([^[:space:]]*\)[[:space:]]*HEAD$#\1#p' | head -n 1)
+    if [ -z "$default" ]; then
+      lag "$name" "cannot judge: origin did not report a default branch; left untouched"
+      return
+    fi
+    if ! err=$(git -C "$dir" fetch --quiet origin "refs/heads/$default" 2>&1); then
+      lag "$name" "cannot judge: fetching origin/$default failed ($(printf '%s' "$err" | head -n 1)); left untouched"
+      return
+    fi
+    tip=$(git -C "$dir" rev-parse --verify -q 'FETCH_HEAD^{commit}') || tip=
+  else
+    out=$(git -C "$dir" symbolic-ref -q refs/remotes/origin/HEAD 2>/dev/null) || out=
+    default=${out#refs/remotes/origin/}
+    if [ -z "$default" ]; then
+      lag "$name" "cannot judge: origin has no default branch recorded (origin/HEAD); left untouched"
+      return
+    fi
+    tip=$(git -C "$dir" rev-parse --verify -q "$out^{commit}") || tip=
   fi
-
-  remote_ref=$(git -C "$dir" symbolic-ref -q refs/remotes/origin/HEAD 2>/dev/null || true)
-  if [ -z "$remote_ref" ]; then
-    lag "$name" "cannot judge: origin has no default branch recorded (origin/HEAD); left untouched"
+  if [ -z "$tip" ]; then
+    lag "$name" "cannot judge: origin/$default does not resolve to a commit; left untouched"
     return
   fi
-  default=${remote_ref#refs/remotes/origin/}
-  if ! git -C "$dir" rev-parse --verify -q "$remote_ref^{commit}" >/dev/null; then
-    lag "$name" "cannot judge: $remote_ref does not resolve; left untouched"
-    return
-  fi
 
-  branch=$(git -C "$dir" symbolic-ref --short -q HEAD || true)
+  branch=$(git -C "$dir" symbolic-ref --short -q HEAD) || branch=
   if [ "$branch" != "$default" ]; then
     lag "$name" "on ${branch:-a detached HEAD}, not $default; left untouched"
     return
   fi
 
-  for marker in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG rebase-merge rebase-apply; do
-    gitpath=$(git -C "$dir" rev-parse --git-path "$marker")
+  for marker in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG rebase-merge rebase-apply sequencer; do
+    if ! gitpath=$(git -C "$dir" rev-parse --git-path "$marker" 2>/dev/null); then
+      lag "$name" "cannot judge: could not read git state; left untouched"
+      return
+    fi
     case $gitpath in /*) ;; *) gitpath="$dir/$gitpath" ;; esac
     if [ -e "$gitpath" ]; then
       lag "$name" "a $marker operation is in progress; left untouched"
@@ -106,7 +140,10 @@ resync() {
     fi
   done
 
-  counts=$(git -C "$dir" rev-list --left-right --count "HEAD...$remote_ref")
+  if ! counts=$(git -C "$dir" rev-list --left-right --count "HEAD...$tip" 2>/dev/null); then
+    lag "$name" "cannot judge: could not compare with origin/$default; left untouched"
+    return
+  fi
   ahead=${counts%%[[:space:]]*}
   behind=${counts##*[[:space:]]}
 
@@ -123,16 +160,23 @@ resync() {
     return
   fi
 
-  dirty=$(git -C "$dir" status --porcelain --untracked-files=no | wc -l | tr -d ' ')
-  if [ "$dirty" -gt 0 ]; then
-    lag "$name" "$behind commit(s) behind origin/$default but $dirty tracked file(s) have uncommitted changes; left untouched"
+  if ! porcelain=$(git -C "$dir" --no-optional-locks status --porcelain --untracked-files=no 2>&1); then
+    lag "$name" "cannot judge: git status failed; left untouched"
+    return
+  fi
+  if [ -n "$porcelain" ]; then
+    lag "$name" "$behind commit(s) behind origin/$default but $(printf '%s\n' "$porcelain" | wc -l | tr -d ' ') tracked file(s) have uncommitted changes; left untouched"
     return
   fi
   if [ "$check_only" = 1 ]; then
     lag "$name" "$behind commit(s) behind origin/$default; it is clean and would fast-forward"
     return
   fi
-  if ! err=$(git -C "$dir" merge --ff-only --quiet "$remote_ref" 2>&1); then
+  if [ "$may_move" != 1 ]; then
+    lag "$name" "$behind commit(s) behind origin/$default; not updated by default - run dotfiles-resync.sh $arg to fast-forward it"
+    return
+  fi
+  if ! err=$(git -C "$dir" merge --ff-only --no-overwrite-ignore --no-autostash --quiet "$tip" 2>&1); then
     lag "$name" "$behind commit(s) behind origin/$default and the fast-forward was refused ($(printf '%s' "$err" | head -n 1)); left untouched"
     return
   fi
@@ -140,8 +184,10 @@ resync() {
   moved=1
 }
 
+i=0
 for c in "${clones[@]}"; do
-  resync "$c"
+  resync "$c" "${writable[$i]}"
+  i=$((i + 1))
 done
 
 if [ "$moved" = 1 ]; then
