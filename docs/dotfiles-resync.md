@@ -8,7 +8,7 @@ Operator notes for `dotfiles-resync.sh`.
 
 ## Use
 
-After a dotfiles pull request merges:
+After a dotfiles pull request merges, run it by hand; nothing runs it for you, so a missed run leaves the clone behind. The `~/.local/bin` link exists only after a rebuild has applied the pull request that added it, so until then run it by path: `~/.dotfiles/home/.local/bin/dotfiles-resync.sh`.
 
 ```sh
 dotfiles-resync.sh            # fast-forward ~/.dotfiles if safe; only report on ~/.dotfiles-private
