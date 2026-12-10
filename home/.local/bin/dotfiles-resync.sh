@@ -33,7 +33,8 @@
 # (ls-remote), because the cached origin/HEAD and the configured fetch refspec
 # can both go stale after a rename and make a lagging clone look current. A
 # clone that may be moved fetches exactly that branch into its remote-tracking
-# ref and must land on the advertised commit. An inspect-only clone is never
+# ref (no pruning, tag pruning or submodule fetching) and must land on the
+# advertised commit. An inspect-only clone is never
 # fetched or written: it is compared with the advertised commit read-only, and
 # reported as lagging if the clone does not have that commit. --no-fetch trades
 # all of this for the cached origin/HEAD.
@@ -79,6 +80,9 @@ else
 fi
 
 export GIT_TERMINAL_PROMPT=0
+# A partial clone would otherwise download missing objects on a read, which
+# would write to a clone the inspect-only and --no-fetch paths promise not to touch.
+export GIT_NO_LAZY_FETCH=1
 status=0
 moved=0
 
@@ -114,7 +118,7 @@ resync() {
       # An explicit destination plus an empty --refmap keeps remote.origin.fetch
       # from also updating other refs, and the default branch lands only in its
       # remote-tracking ref, never in a local branch or the shared FETCH_HEAD.
-      if ! err=$(git -C "$dir" fetch --quiet --no-tags --no-write-fetch-head --refmap= origin "+refs/heads/$default:refs/remotes/origin/$default" 2>&1); then
+      if ! err=$(git -C "$dir" fetch --quiet --no-tags --no-prune --no-prune-tags --recurse-submodules=no --no-write-fetch-head --refmap= origin "+refs/heads/$default:refs/remotes/origin/$default" 2>&1); then
         lag "$name" "cannot judge: fetching origin/$default failed ($(printf '%s' "$err" | head -n 1)); left untouched"
         return
       fi

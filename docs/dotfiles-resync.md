@@ -13,9 +13,10 @@ After a dotfiles pull request merges, run it by hand; nothing runs it for you, s
 Until the commit that adds this script is in the live clone and a rebuild has linked it, neither `~/.local/bin/dotfiles-resync.sh` nor `~/.dotfiles/home/.local/bin/dotfiles-resync.sh` exists, so the first update cannot use them. For that first run, use a separate checkout that contains the merged script (a fresh clone of the repository at its default branch) and name the live clone explicitly:
 
 ```sh
-git clone git@github.com:scottjrainey/dotfiles.git /tmp/dotfiles-helper
-/tmp/dotfiles-helper/home/.local/bin/dotfiles-resync.sh ~/.dotfiles
-rm -rf /tmp/dotfiles-helper
+helper=$(mktemp -d) &&
+  git clone git@github.com:scottjrainey/dotfiles.git "$helper/dotfiles" &&
+  "$helper/dotfiles/home/.local/bin/dotfiles-resync.sh" ~/.dotfiles
+[ -n "$helper" ] && rm -rf "$helper"
 ```
 
 After that, `./rebuild.sh` links the script into `~/.local/bin`, and the commands below work as written.
@@ -27,7 +28,7 @@ dotfiles-resync.sh --no-fetch # judge against the last-fetched origin ref, no ne
 dotfiles-resync.sh <clone>... # fast-forward exactly these clones, e.g. ~/.dotfiles-private
 ```
 
-With no argument the private clone is inspected but never moved or fetched into, because fast-forwarding it would activate private config nobody asked to change. The command only asks origin which commit its default branch is at and compares that with the clone; a clone that lacks that commit is reported as behind or diverged. Name it as an argument to fetch and update it. A clone that may be moved fetches only its default branch, into its remote-tracking ref, even with `--check`; `--no-fetch` avoids the network entirely.
+With no argument the private clone is inspected but never moved or fetched into, because fast-forwarding it would activate private config nobody asked to change. The command only asks origin which commit its default branch is at and compares that with the clone; a clone that lacks that commit is reported as behind or diverged. Name it as an argument to fetch and update it. A clone that may be moved fetches only its default branch, into its remote-tracking ref, even with `--check`, and never prunes, fetches tags or recurses into submodules; lazy object downloads are disabled so inspect-only and `--no-fetch` runs write nothing; `--no-fetch` avoids the network entirely.
 If a clone moved, the command prints a reminder to run `./rebuild.sh` from the dotfiles clone. It never runs it, because it needs sudo.
 Exit 0 means every clone is current; exit 3 means at least one lags or could not be judged, with the reason on that clone's line. A private clone that is behind therefore exits 3 on a default run.
 

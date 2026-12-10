@@ -287,3 +287,47 @@ expect_code 0 "$code" "mapped to another branch"
 [ "$(git -C "$d/clone" rev-parse HEAD)" = "$(git -C "$d/remote.git" rev-parse main)" ] || fail "clone not at the default branch tip"
 [ ! -e "$d/clone/o.txt" ] || fail "another branch's content was merged"
 pass "the update lands on the default branch even when fetch is mapped elsewhere"
+
+# the remote's default branch advances between discovery (ls-remote) and the
+# fetch: the update must be refused, not applied to a commit nobody advertised.
+# A git wrapper advances the bare remote just before the first fetch.
+d=$(new_case); land "$d" a.txt two
+REAL_GIT=$(command -v git)
+fb=$(fm_fakebin "$d")
+cat > "$fb/git" <<EOS
+#!/usr/bin/env bash
+for a in "\$@"; do
+  if [ "\$a" = fetch ] && [ ! -e "$d/advanced" ]; then
+    : > "$d/advanced"
+    printf 'late\\n' > "$d/merger/late.txt"
+    "$REAL_GIT" -C "$d/merger" add late.txt
+    "$REAL_GIT" -C "$d/merger" commit -q -m late
+    "$REAL_GIT" -C "$d/merger" push -q origin main
+  fi
+done
+exec "$REAL_GIT" "\$@"
+EOS
+chmod +x "$fb/git"
+before=$(git -C "$d/clone" rev-parse HEAD)
+out=$(PATH="$fb:$PATH" "$TOOL" "$d/clone" 2>&1); code=$?
+[ -e "$d/advanced" ] || fail "test setup: wrapper never advanced the remote"
+expect_code 3 "$code" "tip moved before fetch"
+assert_contains "$out" "moved during the check" "names the race"
+[ "$(git -C "$d/clone" rev-parse HEAD)" = "$before" ] || fail "HEAD moved to an unadvertised commit"
+[ ! -e "$d/clone/late.txt" ] || fail "unadvertised content reached the worktree"
+pass "refuses an update when the remote tip changes between discovery and fetch"
+
+# configured pruning must not delete unrelated local refs during the fetch
+d=$(new_case); land "$d" a.txt two
+git -C "$d/clone" tag mine
+git -C "$d/clone" branch stale-tracking
+git -C "$d/merger" push -q origin HEAD:refs/heads/gone; git -C "$d/clone" fetch -q origin
+git -C "$d/merger" push -q origin :gone
+git -C "$d/clone" config fetch.prune true; git -C "$d/clone" config fetch.pruneTags true
+git -C "$d/clone" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+git -C "$d/clone" config --add remote.origin.fetch '+refs/tags/*:refs/tags/*'
+out=$(run "$d/clone"); code=$?
+expect_code 0 "$code" "pruning config"
+git -C "$d/clone" rev-parse -q --verify refs/tags/mine >/dev/null || fail "local tag pruned"
+git -C "$d/clone" rev-parse -q --verify refs/remotes/origin/gone >/dev/null || fail "unrelated tracking ref pruned"
+pass "configured pruning cannot delete unrelated local tags or tracking refs"
