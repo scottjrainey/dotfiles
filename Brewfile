@@ -14,6 +14,7 @@
 
 tap "anomalyco/tap"
 tap "codecrafters-io/tap"
+tap "infinitary-labs/tap"
 tap "kunchenguid/tap"
 tap "nikitabobko/tap"
 tap "supabase/tap"
@@ -70,6 +71,8 @@ cask "chatgpt"
 cask "grok-build-app" # Formerly cursor; Homebrew migrates the existing cask.
 cask "grok-bot"
 cask "lm-studio"
+# Stable channel. See configuration.nix before removing: zap deletes saved work.
+cask "infinitary-labs/tap/infinitary"
 
 # === AI coding agents, CLI ===
 # codex is OpenAI's terminal coding agent; chatgpt above is the separate

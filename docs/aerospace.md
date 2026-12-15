@@ -16,7 +16,7 @@ AeroSpace needs no scripting addition, no SIP change, no sudoers entry and no Do
 - Helper scripts in `home/.local/bin/`, each with a `tests/<name>.test.sh`:
   - `aerospace-stack-focus`: alt+ctrl+j/k stack cycling.
   - `aerospace-workspace-float-toggle`: service-mode `f`.
-  - `aerospace-chrome-window-detected`: Chrome popup floating and cold-launch routing.
+  - `aerospace-chrome-window-detected`: Chrome popup floating.
   - `aerospace-chrome-detach-tab`: alt+shift+o.
 
 `start-at-login = true`, so once AeroSpace has run it registers itself as a macOS login item and starts again after every reboot or login. A rebuild alone does not start it: the first start is step 3 below.
@@ -40,7 +40,7 @@ AeroSpace needs no scripting addition, no SIP change, no sudoers entry and no Do
 
    That first start also registers the login item, so this is a one-time step. An AeroSpace that was already running when `start-at-login` was turned on picks it up on its next start or on service-mode `esc` (`reload-config`).
 
-   Windows that are already open when AeroSpace starts get their float/tile rule but are not routed (that is the startup grace below), so spread them once with `alt+shift+<key>`.
+   Windows that are already open when AeroSpace starts get their float/tile rule. No rule assigns a window to a workspace, so spread them with `alt+shift+<number>` if you want them apart.
 
 4. Optional, AeroSpace-recommended tweaks, each undone with `defaults delete` plus the same `killall`:
 
@@ -63,8 +63,8 @@ Every chord in the retired `.skhdrc` kept the same key in `aerospace.toml`, exce
 | alt+ctrl+j / k | `yabai-stack-focus next/prev` | `aerospace-stack-focus next/prev` |
 | alt+ctrl+shift+h/j/k/l | `window --stack <dir>` | `join-with <dir>`, then `layout accordion` |
 | alt+- / alt+= | edge resize -50 / +50 | `resize smart -50 / +50` |
-| alt+1..6, alt+b/c/e/n/p/t | `space --focus <label>` | `workspace <name>` |
-| alt+shift+1..6, alt+shift+b/c/e/n/p/t | `window --space` then `space --focus` | `move-node-to-workspace --focus-follows-window` |
+| alt+1..6 | `space --focus <label>` | `workspace <number>` |
+| alt+shift+1..6 | `window --space` then `space --focus` | `move-node-to-workspace --focus-follows-window` |
 | alt+shift+o | Chrome tab detach (inline) | `aerospace-chrome-detach-tab` |
 | alt+shift+f | zoom-fullscreen | `fullscreen` |
 | alt+shift+space | float/tile toggle | `layout floating tiling` |
@@ -94,7 +94,7 @@ Same key, different behaviour:
 7. **service esc** also reloads `aerospace.toml` before leaving the mode.
 8. **service r** evens out window sizes with `balance-sizes`. `flatten-workspace-tree` (the original AeroSpace binding) would also dissolve stacks, which `space --balance` never did.
 9. **service f** floats every tiled window on the workspace and, on the next press, re-tiles exactly those windows. It is per window, since AeroSpace has no workspace-wide float layout; windows that were floating before stay floating, as with yabai.
-10. **service s** is not bound. Workspace names live in `aerospace.toml`, so there are no Space labels to drift and nothing to repair.
+10. **service s** is not bound. Workspaces are plain numbers, so there are no Space labels to drift and nothing to repair.
 11. **Service mode and unbound keys.** skhd's `@` swallowed every unbound key while in service mode. In AeroSpace an unbound key reaches the focused app and the mode stays on until a bound key (esc) is pressed.
 12. **service alt+shift+h/j/k/l** uses `join-with` (the original AeroSpace binding), which builds a real container with the neighbour. Like `--warp`, from inside a stack it pulls the window out.
 13. **service up/down** step the volume by 1/16 (6.25 points, the same step as the keyboard volume keys) instead of 10, and show AeroSpace's on-screen volume indicator.
@@ -102,9 +102,9 @@ Same key, different behaviour:
 ### Other behaviour changes
 
 - **Float by default, opt-in tiling.** Same app list as `.yabairc`, except Terminal.app, which stays floating (see losses).
-- **App routing.** Same apps and workspaces. Windows found while AeroSpace starts up get their float/tile rule but are not routed; this replaces `.yabairc`'s 20-second startup grace. Windows that macOS session restore opens after that scan are still routed, so a login can move a few restored windows.
-- **Chrome.** Windows narrower than 1000pt float, and a cold launch (one window, "New Tab") goes to `browser`, as in `.yabairc`. Both run as a script after the window appears, so a routed Chrome window can show briefly where it opened.
-- **Workspaces** are AeroSpace's own, on one native Space. The menu-bar AeroSpace icon shows the focused workspace's name.
+- **No app routing.** Every new window opens on the focused workspace (see "Retired: named workspaces and app routing").
+- **Chrome.** Windows narrower than 1000pt float, as in `.yabairc`. This runs as a script after the window appears, so a popup can show tiled for a moment.
+- **Workspaces** are AeroSpace's own, numbered 1-6, on one native Space. The menu-bar AeroSpace icon shows the focused workspace's number.
 - **Mouse follows focus** via `move-mouse window-lazy-center`, as `mouse_follows_focus on`.
 - **Gaps** match the yabai padding (24 top, 40 bottom, 30 sides) and the 3px window gap.
 
@@ -114,7 +114,25 @@ Same key, different behaviour:
 - **bsp auto-split.** New windows join the focused window's container (i3-style); split by hand with join-with.
 - **fn+drag move and fn+right-drag resize.** AeroSpace has no modifier-drag. Dragging a tiled window's title bar re-inserts it at the drop point, dragging its edges resizes it, and the optional `NSWindowShouldDragOnGesture` default above gives ctrl+cmd+drag-anywhere.
 - **"N of M" stack notification** (see deviation 4).
-- **WhichSpace's lettered, coloured strip.** WhichSpace only understands native Spaces, so with one Space it could show only a single badge. AeroSpace's menu-bar workspace name is the indicator now.
+- **WhichSpace's lettered, coloured strip.** WhichSpace only understands native Spaces, so with one Space it could show only a single badge. AeroSpace's menu-bar workspace number is the indicator now.
+
+## Retired: named workspaces and app routing
+
+The six workspaces were first named `browser`, `comms`, `editor`, `notes`, `planning` and `terminal`, carried over from the yabai Space labels, with window rules that moved apps onto them.
+They were removed in December 2026 because the daily workflow no longer keeps apps in fixed places: a new window should open wherever you are.
+
+Removed:
+
+- The workspace names. The six are now `1` to `6`, on the same alt+number and alt+shift+number chords.
+- The letter bindings alt+b/c/e/n/p/t and alt+shift+b/c/e/n/p/t, which were only mnemonics for the names.
+- Every `move-node-to-workspace` window rule: Cursor, Grok Build, Claude and ChatGPT to `editor`; Ghostty and Terminal to `terminal`; Obsidian to `notes`; Calendar to `planning`; Messages, Slack and Discord to `comms`.
+- Chrome cold-launch routing to `browser`: the rule and the `route-cold-launch` verb of `aerospace-chrome-window-detected`.
+
+The float/tile rules and Chrome popup floating are unchanged.
+The last version with names and routing is in git history: `git log -S"route-cold-launch" --oneline -- home/.config/aerospace/aerospace.toml` names the removing commit, and `git show <commit>^:home/.config/aerospace/aerospace.toml` prints it.
+
+On an AeroSpace that is already running, windows can stay on an old named workspace after the config reloads.
+Restart AeroSpace once, or move them with `alt+shift+<number>`.
 
 ## Retired: yabai, skhd and WhichSpace
 

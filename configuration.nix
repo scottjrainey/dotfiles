@@ -64,6 +64,51 @@
       ShowCategory = 102; # Show "My Processes" by default.
       OpenMainWindow = false; # Don't auto-open the main window on launch.
     };
+    # Rex's in-app settings (docs/rex.md). Each rebuild reasserts these over
+    # in-app changes. Custom themes are plist data, which this option can't
+    # express, so home.nix seeds them.
+    CustomUserPreferences."com.superlogical.rex" = {
+      # Appearance and themes.
+      "Workspace.appearance" = "dark";
+      "Workspace.interfaceStyle" = "blendTheme";
+      "Workspace.darkThemeID" = "custom-2EBAD751-CB6F-4809-9A3B-D3435F535039"; # TokyoNight, in rex/custom-themes.json.
+      "Workspace.lightThemeID" = "merino-light";
+      "Workspace.shellIconTheme" = "themed";
+      # Terminal and cursor.
+      "Workspace.terminalUseThemePalette" = false;
+      "Workspace.terminalCursorStyle" = "block";
+      "Workspace.terminalCursorBlinkIntervalMilliseconds" = 0;
+      "Workspace.terminalCursorBlinkUsesCustomInterval" = false;
+      "Workspace.cursorShader" = "comet";
+      "Workspace.cursorShadersEnabled" = true;
+      # Panes.
+      "Workspace.paneDensity" = "comfortable";
+      "Workspace.paneHeaderVisibility" = "always";
+      "Workspace.showsPaneHeaders" = true;
+      "Workspace.showsActivePaneBorder" = false;
+      "Workspace.inactivePaneFadeMode" = "both";
+      "Workspace.prefersSampledPaneRim" = true;
+      "Workspace.usesPaneGlass" = true;
+      "Workspace.usesStandardInactiveWindowPaneStyles" = true;
+      # Tabs, toolbar and sidebar.
+      "Workspace.tabBarEdge" = "top";
+      "Workspace.tabStyle" = "vertical";
+      "Workspace.tabIconCount" = 3;
+      "Workspace.tabIconTintMode" = "off";
+      "Workspace.toolbarBehavior" = "onHover";
+      "Workspace.sidebarPosition" = "left";
+      "Workspace.sidebarCollapsed" = true;
+      "Workspace.sidebarShowsActivity" = false;
+      "Workspace.activityGrouping" = "priority";
+      # Client and server behaviour.
+      "Workspace.sshAgentChoice" = "system";
+      "rex.agents.names-sessions" = false;
+      "rex.client.remoteControl" = true;
+      "rex.server.automatic-restart-enabled" = true;
+      "rex.server.block-plugin-reload-enabled" = false;
+      "rex.server.run-mode" = "bundled";
+      "rex.server.tailnet-enabled" = true;
+    };
   };
 
   nix-homebrew = {
@@ -96,6 +141,7 @@
     taps = [
       "anomalyco/tap"
       "codecrafters-io/tap"
+      "infinitary-labs/tap"
       "kunchenguid/tap"
       "nikitabobko/tap"
       "supabase/tap"
@@ -153,6 +199,11 @@
       "slack"
       "zoom"
       "kunchenguid/tap/baby-menu"
+      # Infinitary. No config is tracked: its Application Support directory
+      # holds credentials and databases. That directory is also in the cask's
+      # zap list, so with onActivation.cleanup = "zap", removing this line
+      # deletes the app's saved work.
+      "infinitary-labs/tap/infinitary"
     ];
   };
 

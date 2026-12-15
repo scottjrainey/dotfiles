@@ -10,6 +10,7 @@ The nix-darwin + home-manager + nix-homebrew structure is based on [Kun Chen's d
 Running the switch builds:
 
 - macOS defaults for dark mode, keyboard repeat, Dock autohide, Finder, and trackpad tapping.
+- Rex's in-app settings, reasserted on each switch (see [docs/rex.md](docs/rex.md)).
 - Nix CLI packages for shell, editor, search, Git, document tooling, runtimes, and agents' common command-line dependencies.
 - Homebrew casks for GUI apps, fonts, and macOS app bundles.
 - Homebrew formulae for tapped packages, macOS services, and formulae intentionally left in Homebrew.
@@ -65,6 +66,7 @@ This repo is tailored to Scott's machine, username, and package choices, so it i
 - `configuration.nix` holds system defaults, nix-homebrew, Homebrew taps, formulae, and casks.
 - `home.nix` holds Nix CLI packages, environment variables, shell config (`programs.zsh`, oh-my-zsh, Starship, fzf, and mise's and atuin's hand-wired shell activation), and all Home Manager symlinks.
 - `home/` mirrors the target home-directory tree.
+- `rex/` holds the Rex custom themes that `home.nix` seeds into the app's preferences (see [docs/rex.md](docs/rex.md)).
 - `bootstrap.sh` handles first-machine setup.
 - `rebuild.sh` reapplies the flake after bootstrap, trusting any newly-added Homebrew taps first, then loading the npm-global-autoupdate LaunchAgent after a successful switch (see [docs/npm-global-autoupdate.md](docs/npm-global-autoupdate.md)).
 - `home/.local/bin/dotfiles-resync.sh` brings the live clones up to origin after a merge, or says they lag; run by hand after a merge; the first run needs a separate checkout, because the link exists only after a rebuild (see [docs/dotfiles-resync.md](docs/dotfiles-resync.md)).
