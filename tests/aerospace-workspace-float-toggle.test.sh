@@ -31,7 +31,7 @@ new_case() { # <workspace> <windows: lines of "id<TAB>layout">
 
 # --- arguments fail closed --------------------------------------------------
 
-d=$(new_case editor "")
+d=$(new_case 3 "")
 run "$d" "$d/state" --help
 expect_code 0 $? "--help"
 assert_contains "$(cat "$d/out")" "Usage: aerospace-workspace-float-toggle" "--help prints usage"
@@ -43,7 +43,7 @@ pass "--help exits 0 and an unknown argument exits 2, neither calling aerospace"
 # --- float, then restore exactly what was floated ---------------------------
 
 STATE="$TMP_ROOT/state-roundtrip"
-d=$(new_case editor '1\th_tiles\n2\tfloating\n3\tv_accordion\n')
+d=$(new_case 3 '1\th_tiles\n2\tfloating\n3\tv_accordion\n')
 run "$d" "$STATE"
 expect_code 0 $? "first press"
 calls=$(calls_of "$d")
@@ -51,54 +51,54 @@ assert_contains "$calls" "list-windows --workspace focused --format %{window-id}
 assert_contains "$calls" "layout --window-id 1 floating" "first press floats tiled window 1"
 assert_contains "$calls" "layout --window-id 3 floating" "first press floats accordion window 3"
 assert_not_contains "$calls" "layout --window-id 2" "first press leaves already-floating window 2 alone"
-[ "$(cat "$STATE/editor")" = $'1\n3' ] || fail "first press records exactly the floated ids (got: $(cat "$STATE/editor"))"
+[ "$(cat "$STATE/3")" = $'1\n3' ] || fail "first press records exactly the floated ids (got: $(cat "$STATE/3"))"
 pass "first press floats every tiled window and records only those"
 
-d=$(new_case editor '1\tfloating\n2\tfloating\n3\tfloating\n')
+d=$(new_case 3 '1\tfloating\n2\tfloating\n3\tfloating\n')
 run "$d" "$STATE"
 expect_code 0 $? "second press"
 calls=$(calls_of "$d")
 assert_contains "$calls" "layout --window-id 1 tiling" "second press re-tiles window 1"
 assert_contains "$calls" "layout --window-id 3 tiling" "second press re-tiles window 3"
 assert_not_contains "$calls" "layout --window-id 2" "second press leaves the originally floating window 2 floating"
-assert_absent "$STATE/editor" "second press removes the state file"
+assert_absent "$STATE/3" "second press removes the state file"
 pass "second press re-tiles exactly the windows it floated, then forgets them"
 
 # --- restore skips windows that left or were re-tiled by hand ---------------
 
 STATE="$TMP_ROOT/state-gone"
 mkdir -p "$STATE"
-printf '1\n3\n4\n' > "$STATE/editor"
-d=$(new_case editor '1\tfloating\n4\th_tiles\n')
+printf '1\n3\n4\n' > "$STATE/3"
+d=$(new_case 3 '1\tfloating\n4\th_tiles\n')
 run "$d" "$STATE"
 expect_code 0 $? "restore with gone windows"
 calls=$(calls_of "$d")
 assert_contains "$calls" "layout --window-id 1 tiling" "still-floating window 1 is re-tiled"
 assert_not_contains "$calls" "layout --window-id 3" "window 3, no longer on the workspace, is skipped"
 assert_not_contains "$calls" "layout --window-id 4" "window 4, already tiled again, is skipped"
-assert_absent "$STATE/editor" "restore removes the state file"
+assert_absent "$STATE/3" "restore removes the state file"
 pass "restore skips windows that closed, moved away or were already re-tiled"
 
 # --- state is per workspace -------------------------------------------------
 
 STATE="$TMP_ROOT/state-per-ws"
 mkdir -p "$STATE"
-printf '9\n' > "$STATE/comms"
-d=$(new_case editor '5\th_tiles\n')
+printf '9\n' > "$STATE/2"
+d=$(new_case 3 '5\th_tiles\n')
 run "$d" "$STATE"
 expect_code 0 $? "other workspace has state"
-assert_contains "$(calls_of "$d")" "layout --window-id 5 floating" "editor floats although comms has state"
-[ "$(cat "$STATE/comms")" = 9 ] || fail "comms state must be untouched"
+assert_contains "$(calls_of "$d")" "layout --window-id 5 floating" "workspace 3 floats although workspace 2 has state"
+[ "$(cat "$STATE/2")" = 9 ] || fail "workspace 2 state must be untouched"
 pass "each workspace keeps its own toggle state"
 
 # --- nothing to do ----------------------------------------------------------
 
 STATE="$TMP_ROOT/state-empty"
-d=$(new_case editor '2\tfloating\n')
+d=$(new_case 3 '2\tfloating\n')
 run "$d" "$STATE"
 expect_code 0 $? "no tiled windows"
 assert_not_contains "$(calls_of "$d")" "layout --" "no tiled windows means no layout calls"
-assert_absent "$STATE/editor" "no tiled windows means no state file"
+assert_absent "$STATE/3" "no tiled windows means no state file"
 pass "a workspace with nothing tiled and no state is a no-op"
 
 # --- unusable workspace names fail closed -----------------------------------

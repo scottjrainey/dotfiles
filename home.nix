@@ -187,6 +187,17 @@ in
       run mkdir -m700 -p $VERBOSE_ARG "${config.home.homeDirectory}/.gnupg"
     '';
 
+  # Rex keeps custom themes as JSON in a plist data value, which nix-darwin's
+  # CustomUserPreferences (configuration.nix) can't write. Seed only: themes
+  # made or edited in the app are never overwritten (docs/rex.md).
+  home.activation.rexCustomThemes =
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if ! /usr/bin/defaults read com.superlogical.rex Workspace.customThemes >/dev/null 2>&1; then
+        run /usr/bin/defaults write com.superlogical.rex Workspace.customThemes -data \
+          "$(/usr/bin/xxd -p ${./rex/custom-themes.json} | /usr/bin/tr -d '\n')"
+      fi
+    '';
+
   # Link the individual script, not the directory. ~/.local/bin is a shared
   # drop zone that uv, the Claude Code installer, grok and no-mistakes also
   # write into, so a directory-level link would replace it with a symlink to

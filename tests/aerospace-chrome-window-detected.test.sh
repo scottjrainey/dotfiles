@@ -18,18 +18,15 @@ TMP_ROOT=$(fm_test_tmproot aerospace-chrome-detected) || fail "could not create 
 run() { # <case-dir> <window-id> <args...>
   local dir=$1 id=$2
   shift 2
-  AEROSPACE_WINDOW_ID="$id" TITLE_TRIES=5 PATH="$dir/fakebin:$PATH" "$SCRIPT" "$@" > "$dir/out" 2>&1
+  AEROSPACE_WINDOW_ID="$id" PATH="$dir/fakebin:$PATH" "$SCRIPT" "$@" > "$dir/out" 2>&1
 }
 
-new_case() { # <width> [<list-windows output>]
+new_case() { # <width>
   local d
   d=$(aerospace_case "$TMP_ROOT")
   printf '%s' "$1" > "$d/width"
-  [ $# -lt 2 ] || printf '%b' "$2" > "$d/list-windows"
   printf '%s\n' "$d"
 }
-
-MOVE="move-node-to-workspace --window-id 42 browser"
 
 # --- arguments fail closed --------------------------------------------------
 
@@ -55,6 +52,7 @@ d=$(new_case 600)
 run "$d" 42 float-if-small
 expect_code 0 $? "small window"
 assert_contains "$(calls_of "$d")" "layout --window-id 42 floating" "a 600pt window floats"
+assert_not_contains "$(calls_of "$d")" "move-node-to-workspace" "a window stays on its workspace"
 pass "float-if-small floats a window narrower than 1000pt"
 
 d=$(new_case 1000)
@@ -66,50 +64,3 @@ run "$d" 42 float-if-small
 expect_code 0 $? "unknown window"
 [ ! -s "$d/calls" ] || fail "a window CoreGraphics doesn't know must be left alone"
 pass "float-if-small leaves windows at the threshold, or already gone, alone"
-
-# --- route-cold-launch ------------------------------------------------------
-
-d=$(new_case 1200 '42\tNew Tab\n')
-run "$d" 42 route-cold-launch
-expect_code 0 $? "cold launch"
-calls=$(calls_of "$d")
-assert_contains "$calls" "list-windows --monitor all --app-bundle-id com.google.Chrome --format %{window-id}%{tab}%{window-title}" "lists Chrome windows"
-assert_contains "$calls" "$MOVE" "the only window, titled New Tab, goes to browser"
-pass "route-cold-launch moves Chrome's only New Tab window to browser"
-
-for listing in '42\tNew Tab\n7\tInbox\n' '42\tExample Domain\n' '7\tNew Tab\n'; do
-  d=$(new_case 1200 "$listing")
-  run "$d" 42 route-cold-launch
-  expect_code 0 $? "listing $listing"
-  assert_not_contains "$(calls_of "$d")" "move-node-to-workspace" "listing $listing must not route"
-done
-pass "a second Chrome window, a real page title or another window's id is not a cold launch"
-
-d=$(new_case 600 '42\tNew Tab\n')
-run "$d" 42 route-cold-launch
-expect_code 0 $? "small New Tab"
-assert_not_contains "$(calls_of "$d")" "move-node-to-workspace" "a popup-sized New Tab must not route"
-pass "a popup-sized New Tab window is not routed"
-
-d=$(new_case 1200 '42\t\n')
-printf '42\tNew Tab\n' > "$d/list-windows.3"
-run "$d" 42 route-cold-launch
-expect_code 0 $? "late title"
-calls=$(calls_of "$d")
-assert_contains "$calls" "$MOVE" "a title that arrives late still routes"
-[ "$(grep -c '^list-windows' "$d/calls")" -eq 3 ] || fail "late title: expected 3 list-windows calls"
-pass "an empty title is re-read until it arrives"
-
-d=$(new_case 1200 '42\t\n')
-run "$d" 42 route-cold-launch
-expect_code 0 $? "title never arrives"
-assert_not_contains "$(calls_of "$d")" "move-node-to-workspace" "no title means no route"
-[ "$(grep -c '^list-windows' "$d/calls")" -eq 5 ] || fail "never-titled: expected TITLE_TRIES=5 list-windows calls"
-pass "a title that never arrives gives up after TITLE_TRIES reads"
-
-d=$(new_case 1200 '42\tNew Tab\n')
-echo 1 > "$d/list-windows.rc"
-run "$d" 42 route-cold-launch
-expect_code 0 $? "list-windows fails"
-assert_not_contains "$(calls_of "$d")" "move-node-to-workspace" "a failed listing must not route"
-pass "a failing list-windows is a silent no-op"

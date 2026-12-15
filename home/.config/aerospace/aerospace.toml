@@ -45,12 +45,13 @@ focus-follows-mouse.enabled = false
 
 automatically-unhide-macos-hidden-apps = false
 
-# Replaces the six labelled macOS Spaces (.yabairc "Space labels"). The names
-# live here, so they can't drift the way Space labels could, and the skhd
-# service-mode `s` label-repair binding had nothing left to repair. AeroSpace's
-# menu-bar icon shows the focused workspace's name; that is the workspace
-# indicator, replacing WhichSpace (which only understands native Spaces).
-persistent-workspaces = ['browser', 'comms', 'editor', 'notes', 'planning', 'terminal']
+# Six plain numbered workspaces, replacing the six labelled macOS Spaces
+# (.yabairc "Space labels"). No window rule moves a window between them: a new
+# window opens on the focused workspace (docs/aerospace.md "Retired: named
+# workspaces and app routing"). AeroSpace's menu-bar icon shows the focused
+# workspace's number; that is the workspace indicator, replacing WhichSpace
+# (which only understands native Spaces).
+persistent-workspaces = ['1', '2', '3', '4', '5', '6']
 
 key-mapping.preset = 'qwerty'
 
@@ -113,37 +114,23 @@ alt-ctrl-shift-l = ['join-with right', 'layout accordion']
 alt-minus = 'resize smart -50'
 alt-equal = 'resize smart +50'
 
-# ── Workspaces (letters and numbers point at the same 6) ─────────────────────
-alt-1 = 'workspace browser'
-alt-2 = 'workspace comms'
-alt-3 = 'workspace editor'
-alt-4 = 'workspace notes'
-alt-5 = 'workspace planning'
-alt-6 = 'workspace terminal'
-
-alt-b = 'workspace browser'
-alt-c = 'workspace comms'
-alt-e = 'workspace editor'
-alt-n = 'workspace notes'
-alt-p = 'workspace planning'
-alt-t = 'workspace terminal'
+# ── Workspaces ───────────────────────────────────────────────────────────────
+alt-1 = 'workspace 1'
+alt-2 = 'workspace 2'
+alt-3 = 'workspace 3'
+alt-4 = 'workspace 4'
+alt-5 = 'workspace 5'
+alt-6 = 'workspace 6'
 
 # ── Move window to workspace, and follow it ──────────────────────────────────
 # move-node-to-workspace does not follow by default; --focus-follows-window
 # gives the same move-then-focus the skhd chain did.
-alt-shift-1 = 'move-node-to-workspace --focus-follows-window browser'
-alt-shift-2 = 'move-node-to-workspace --focus-follows-window comms'
-alt-shift-3 = 'move-node-to-workspace --focus-follows-window editor'
-alt-shift-4 = 'move-node-to-workspace --focus-follows-window notes'
-alt-shift-5 = 'move-node-to-workspace --focus-follows-window planning'
-alt-shift-6 = 'move-node-to-workspace --focus-follows-window terminal'
-
-alt-shift-b = 'move-node-to-workspace --focus-follows-window browser'
-alt-shift-c = 'move-node-to-workspace --focus-follows-window comms'
-alt-shift-e = 'move-node-to-workspace --focus-follows-window editor'
-alt-shift-n = 'move-node-to-workspace --focus-follows-window notes'
-alt-shift-p = 'move-node-to-workspace --focus-follows-window planning'
-alt-shift-t = 'move-node-to-workspace --focus-follows-window terminal'
+alt-shift-1 = 'move-node-to-workspace --focus-follows-window 1'
+alt-shift-2 = 'move-node-to-workspace --focus-follows-window 2'
+alt-shift-3 = 'move-node-to-workspace --focus-follows-window 3'
+alt-shift-4 = 'move-node-to-workspace --focus-follows-window 4'
+alt-shift-5 = 'move-node-to-workspace --focus-follows-window 5'
+alt-shift-6 = 'move-node-to-workspace --focus-follows-window 6'
 
 # ── Chrome: detach active tab to new window ──────────────────────────────────
 alt-shift-o = 'exec-and-forget $HOME/.local/bin/aerospace-chrome-detach-tab'
@@ -181,7 +168,7 @@ r = ['balance-sizes', 'mode main']
 # skhd: toggle the whole space between bsp and float.
 f = ['exec-and-forget $HOME/.local/bin/aerospace-workspace-float-toggle', 'mode main']
 
-# skhd `s` (relabel Spaces) is not bound: workspace names can't drift here.
+# skhd `s` (relabel Spaces) is not bound: workspaces have no labels to repair.
 
 backspace = ['close-all-windows-but-current', 'mode main']
 
@@ -205,7 +192,7 @@ up = ['volume up', 'mode main']
 shift-down = ['volume mute-on', 'mode main']
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Window rules - float by default, opt-in tiling, per-app workspace routing.
+# Window rules - float by default, opt-in tiling.
 # Order matters: AeroSpace stops at the first matching callback unless it
 # sets check-further-callbacks.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -221,8 +208,7 @@ run = 'layout floating'
 #    are separate windows to AeroSpace, and there is no equivalent of the
 #    .yabairc bsp-rebuild workaround, so Terminal.app stays floating. Ghostty
 #    is unaffected (its tabs are off; see ghostty/config). Grok Build is the
-#    renamed Cursor cask (grok-build-app); both names are matched here and in
-#    the editor routing rule below.
+#    renamed Cursor cask (grok-build-app); both names are matched.
 [[on-window-detected]]
 if.app-name-regex-substring = '^(Cursor|Grok Build|Claude|ChatGPT|Ghostty|Obsidian|Calendar|Messages|Slack|Discord|Google Chrome)$'
 check-further-callbacks = true
@@ -234,40 +220,3 @@ run = 'layout tiling'
 if.app-id = 'com.google.Chrome'
 check-further-callbacks = true
 run = 'exec-and-forget $HOME/.local/bin/aerospace-chrome-window-detected float-if-small'
-
-# Routing below skips windows AeroSpace finds during its own startup scan, so
-# a launch or restart doesn't yank every open window to its workspace (the
-# .yabairc STARTUP_GRACE_SECONDS behaviour). Windows macOS session restore
-# opens after that scan are still routed.
-
-# 4. Chrome goes to browser only on a cold launch (one window, "New Tab"),
-#    never for `open https://...` from another app or a Cmd+N window.
-[[on-window-detected]]
-if.app-id = 'com.google.Chrome'
-if.during-aerospace-startup = false
-run = 'exec-and-forget $HOME/.local/bin/aerospace-chrome-window-detected route-cold-launch'
-
-[[on-window-detected]]
-if.app-name-regex-substring = '^(Cursor|Grok Build|Claude|ChatGPT)$'
-if.during-aerospace-startup = false
-run = 'move-node-to-workspace editor'
-
-[[on-window-detected]]
-if.app-name-regex-substring = '^(Ghostty|Terminal)$'
-if.during-aerospace-startup = false
-run = 'move-node-to-workspace terminal'
-
-[[on-window-detected]]
-if.app-name-regex-substring = '^Obsidian$'
-if.during-aerospace-startup = false
-run = 'move-node-to-workspace notes'
-
-[[on-window-detected]]
-if.app-name-regex-substring = '^Calendar$'
-if.during-aerospace-startup = false
-run = 'move-node-to-workspace planning'
-
-[[on-window-detected]]
-if.app-name-regex-substring = '^(Messages|Slack|Discord)$'
-if.during-aerospace-startup = false
-run = 'move-node-to-workspace comms'

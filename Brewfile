@@ -14,6 +14,7 @@
 
 tap "anomalyco/tap"
 tap "codecrafters-io/tap"
+tap "infinitary-labs/tap"
 tap "kunchenguid/tap"
 tap "nikitabobko/tap"
 tap "supabase/tap"
@@ -21,6 +22,8 @@ tap "withgraphite/tap"
 
 # === Terminal, window manager, fonts ===
 cask "ghostty"
+# Rex is deliberately NOT a cask: install it by hand on a new machine
+# (preview channel, /Applications/Rex Beta.app) - see docs/rex.md.
 # AeroSpace is the window manager - see docs/aerospace.md.
 cask "nikitabobko/tap/aerospace"
 cask "font-fira-code-nerd-font"
@@ -70,6 +73,8 @@ cask "chatgpt"
 cask "grok-build-app" # Formerly cursor; Homebrew migrates the existing cask.
 cask "grok-bot"
 cask "lm-studio"
+# Stable channel. See configuration.nix before removing: zap deletes saved work.
+cask "infinitary-labs/tap/infinitary"
 
 # === AI coding agents, CLI ===
 # codex is OpenAI's terminal coding agent; chatgpt above is the separate
