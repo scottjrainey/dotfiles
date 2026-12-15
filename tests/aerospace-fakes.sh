@@ -17,7 +17,7 @@
 #   osascript   `-l JavaScript` (the window-width probe) prints <case>/width;
 #               anything else logs "osascript <argv>" to <case>/calls and
 #               exits with the number in <case>/osascript.rc if present
-#   sleep       no-op, so retry loops run instantly
+#   sleep       no-op, so settle waits run instantly
 # Run the script under test with PATH="<case>/fakebin:$PATH".
 
 aerospace_case() {
