@@ -129,7 +129,7 @@ Removed:
 - Chrome cold-launch routing to `browser`: the rule and the `route-cold-launch` verb of `aerospace-chrome-window-detected`.
 
 The float/tile rules and Chrome popup floating are unchanged.
-The last version with names and routing is in git history: `git log -S"route-cold-launch" --oneline -- home/.config/aerospace/aerospace.toml` names the removing commit, and `git show <commit>^:home/.config/aerospace/aerospace.toml` prints it.
+The last version with names and routing is in git history: `git log -1 -S"route-cold-launch" --oneline -- home/.config/aerospace/aerospace.toml` names the removing commit, and `git show <commit>^:home/.config/aerospace/aerospace.toml` prints it.
 
 On an AeroSpace that is already running, windows can stay on an old named workspace after the config reloads.
 Restart AeroSpace once, or move them with `alt+shift+<number>`.

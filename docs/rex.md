@@ -17,10 +17,12 @@ It is deliberately not a Homebrew cask. The `rex-app` (stable) and `rex-app@snap
 
 ## What this repo sets up
 
-- `configuration.nix`, `system.defaults.CustomUserPreferences."com.superlogical.rex"`: appearance, themes, cursor, pane, tab and sidebar choices, and the client and server toggles. These include `rex.client.remoteControl` and `rex.server.tailnet-enabled`, so a rebuild turns remote control and tailnet access on.
+- `configuration.nix`, `system.defaults.CustomUserPreferences."com.superlogical.rex"`: appearance, themes, cursor, pane, tab and sidebar choices, and the client and server toggles other than remote access.
 - `rex/custom-themes.json`, written by `home.nix` (`home.activation.rexCustomThemes`): the custom themes, which `darkThemeID` refers to.
 
 Left out on purpose: window frames, session ids, recent paths, the server list (`RexSync.servers`), the cached server route and other host identities, onboarding and prompt state, the keyboard layout recorded at launch, web client origin patterns and the updater's own keys.
+
+Set by hand: remote control (`rex.client.remoteControl`) and tailnet access (`rex.server.tailnet-enabled`). Turn them on in Rex on each machine that should allow remote access; a rebuild leaves them as they are.
 
 ## What a rebuild overwrites
 

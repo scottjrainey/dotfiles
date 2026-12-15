@@ -103,11 +103,9 @@
       # Client and server behaviour.
       "Workspace.sshAgentChoice" = "system";
       "rex.agents.names-sessions" = false;
-      "rex.client.remoteControl" = true;
       "rex.server.automatic-restart-enabled" = true;
       "rex.server.block-plugin-reload-enabled" = false;
       "rex.server.run-mode" = "bundled";
-      "rex.server.tailnet-enabled" = true;
     };
   };
 
