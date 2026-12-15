@@ -22,6 +22,8 @@ tap "withgraphite/tap"
 
 # === Terminal, window manager, fonts ===
 cask "ghostty"
+# Rex is deliberately NOT a cask: install it by hand on a new machine
+# (preview channel, /Applications/Rex Beta.app) - see docs/rex.md.
 # AeroSpace is the window manager - see docs/aerospace.md.
 cask "nikitabobko/tap/aerospace"
 cask "font-fira-code-nerd-font"

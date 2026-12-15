@@ -46,6 +46,8 @@ cd dotfiles
 
 oh-my-zsh, zsh-autosuggestions, Starship, and fzf are Nix packages pulled in by `home.nix`'s `programs.*` modules during that switch - no separate install step. mise is installed as a Homebrew formula in the same switch instead (see Notes).
 
+Rex is not installed by any of these steps: install its preview build by hand (see [docs/rex.md](docs/rex.md)).
+
 ## Daily use
 
 Edit files in this repo, then apply system or package changes:

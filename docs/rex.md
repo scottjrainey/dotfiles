@@ -2,6 +2,13 @@
 
 [Rex](https://www.superlogical.com/rex) is the terminal multiplexer app from Superlogical (bundle id `com.superlogical.rex`).
 
+## Installing (by hand)
+
+A new machine needs Rex installed by hand: no rebuild or bootstrap installs it.
+This machine runs the **preview** channel, installed as `/Applications/Rex Beta.app`, with `~/.local/bin/rex` linking to `Contents/Helpers/Rex Server.rex/Contents/MacOS/rex` inside it.
+
+It is deliberately not a Homebrew cask. The `rex-app` (stable) and `rex-app@snapshot` casks follow other channels and install a separate `Rex.app` that shares this app's data, and with `onActivation.cleanup = "zap"` removing either cask later would delete that data.
+
 ## Where its settings live
 
 - Settings made in the app are macOS preferences in the `com.superlogical.rex` domain. The portable ones are tracked in this repo.

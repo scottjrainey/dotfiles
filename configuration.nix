@@ -175,6 +175,8 @@
 
     casks = [
       "ghostty"
+      # Rex is deliberately NOT a cask: install it by hand on a new machine
+      # (preview channel, /Applications/Rex Beta.app) - see docs/rex.md.
       # AeroSpace, the window manager (docs/aerospace.md). Needs
       # Homebrew 6.0.16+ for its postflight_steps cask DSL - see the
       # nix-homebrew input in flake.nix.
