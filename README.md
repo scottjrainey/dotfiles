@@ -15,7 +15,7 @@ Running the switch builds:
 - Homebrew casks for GUI apps, fonts, and macOS app bundles.
 - Homebrew formulae for tapped packages, macOS services, and formulae intentionally left in Homebrew.
 - Zsh, oh-my-zsh, autosuggestions, aliases, Starship, and fzf shell integration declared in `home.nix` via Home Manager's `programs.*` modules (no manual install scripts, no symlinked `.zshrc`). mise's binary comes from Homebrew instead, with its shell activation hand-wired into the same generated `.zshrc`. Atuin (shell history search, see `docs/atuin.md`) and superfile (`spf`, a TUI file manager) are Homebrew formulae too; atuin's hook is hand-wired the same way.
-- Neovim, Ghostty, tmux, herdr, ripgrep, btop, AeroSpace (see [docs/aerospace.md](docs/aerospace.md)), Starship's `starship.toml`, gh-dash's `config.yml`, ccstatusline, gpg-agent, and baby-menu configs as edit-in-place symlinks.
+- Neovim, Ghostty, tmux, herdr, ripgrep, btop, AeroSpace (see [docs/aerospace.md](docs/aerospace.md)), Starship's `starship.toml`, gh-dash's `config.yml`, ccstatusline, and gpg-agent configs as edit-in-place symlinks. baby-menu was removed; see [docs/baby-menu.md](docs/baby-menu.md).
 - One shared `home/AGENTS.md` installed for Claude, Codex, and opencode.
 
 ## Prerequisites

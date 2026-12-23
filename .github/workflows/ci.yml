@@ -31,7 +31,6 @@ jobs:
           ./tests/aerospace-chrome-window-detected.test.sh
           ./tests/aerospace-stack-focus.test.sh
           ./tests/aerospace-workspace-float-toggle.test.sh
-          ./tests/cursor-quota.test.sh
           ./tests/dotfiles-resync.test.sh
 
   flake-check:

@@ -5,3 +5,7 @@ result-*
 # never let GPG's keyrings, trust database, or exported keys land here.
 home/.gnupg/*
 !home/.gnupg/gpg-agent.conf
+
+# Retired baby-menu workspace (see docs/baby-menu.md). Its caches, agent
+# transcripts and databases can survive a pull; keep them out of commits.
+/home/.baby-menu/

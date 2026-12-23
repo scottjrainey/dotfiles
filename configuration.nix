@@ -140,7 +140,6 @@
       "anomalyco/tap"
       "codecrafters-io/tap"
       "infinitary-labs/tap"
-      "kunchenguid/tap"
       "nikitabobko/tap"
       "supabase/tap"
       "withgraphite/tap"
@@ -198,7 +197,6 @@
       "discord"
       "slack"
       "zoom"
-      "kunchenguid/tap/baby-menu"
       # Infinitary. No config is tracked: its Application Support directory
       # holds credentials and databases. That directory is also in the cask's
       # zap list, so with onActivation.cleanup = "zap", removing this line
